@@ -26,16 +26,24 @@ from typing_extensions import TypeVar
 
 
 @lru_cache(maxsize=2048)
+def _cached_get_type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
+    try:
+        return get_type_hints(fn, include_extras=True)
+    except Exception:
+        return getattr(fn, "__annotations__", {})
+
 def cached_get_type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
     """Cached wrapper for get_type_hints(fn, include_extras=True).
 
     Safe to cache because tool/resource functions are registered once and
     their annotations don't change at runtime.
+    Handles unhashable callables gracefully.
     """
     try:
-        return get_type_hints(fn, include_extras=True)
-    except Exception:
-        return getattr(fn, "__annotations__", {})
+        hash(fn)
+        return _cached_get_type_hints(fn)
+    except TypeError:
+        return _cached_get_type_hints.__wrapped__(fn)
 
 T = TypeVar("T", default=Any)
 

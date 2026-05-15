@@ -34,13 +34,8 @@ class ParsedDocstring:
 
 
 @lru_cache(maxsize=2048)
-def parse_docstring(fn: Callable[..., Any]) -> ParsedDocstring:
-    """Parse a function's docstring into a summary and parameter descriptions.
-
-    Tries Google, NumPy, and Sphinx parsers in order, using the first one that
-    successfully extracts parameter descriptions. If none do, returns the full
-    docstring as the description with no parameter descriptions.
-    """
+def _cached_parse_docstring(fn: Callable[..., Any]) -> ParsedDocstring:
+    """Cached implementation of docstring parsing."""
     doc = inspect.getdoc(fn)
     if not doc:
         return ParsedDocstring()
@@ -65,3 +60,19 @@ def parse_docstring(fn: Callable[..., Any]) -> ParsedDocstring:
 
     # No parser found parameters — return the full docstring unchanged.
     return ParsedDocstring(description=doc)
+
+
+def parse_docstring(fn: Callable[..., Any]) -> ParsedDocstring:
+    """Parse a function's docstring into a summary and parameter descriptions.
+
+    Tries Google, NumPy, and Sphinx parsers in order, using the first one that
+    successfully extracts parameter descriptions. If none do, returns the full
+    docstring as the description with no parameter descriptions.
+
+    Safe wrapper around _cached_parse_docstring to handle unhashable callables.
+    """
+    try:
+        hash(fn)
+        return _cached_parse_docstring(fn)
+    except TypeError:
+        return _cached_parse_docstring.__wrapped__(fn)
