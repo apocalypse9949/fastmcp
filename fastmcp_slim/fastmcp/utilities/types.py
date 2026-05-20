@@ -32,6 +32,7 @@ def _cached_get_type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
     except Exception:
         return getattr(fn, "__annotations__", {})
 
+
 def cached_get_type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
     """Cached wrapper for get_type_hints(fn, include_extras=True).
 
@@ -44,6 +45,7 @@ def cached_get_type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
         return _cached_get_type_hints(fn)
     except TypeError:
         return _cached_get_type_hints.__wrapped__(fn)
+
 
 T = TypeVar("T", default=Any)
 
